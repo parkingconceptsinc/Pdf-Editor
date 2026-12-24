@@ -1,6 +1,10 @@
-# Third-party notices
+# Componentes de terceros
 
-- **PDF.js (pdfjs-dist)** — Mozilla Foundation; Apache License 2.0. See `dist/vendor/pdfjs-LICENSE.txt`.
-- **pdf-lib** — Andrew Dillon; MIT License. See `dist/vendor/pdf-lib-LICENSE.md`.
+| Componente | Versión | Licencia | Texto |
+|---|---|---|---|
+| MuPDF.js (Artifex Software) | 1.28.6 | AGPL-3.0 o posterior | `dist/vendor/mupdf/LICENSE.txt` |
+| @embedpdf/pdfium | 2.15.1 | MIT | `dist/vendor/pdfium/LICENSE.txt` |
+| PDFium (The PDFium Authors) | incluido en el anterior | BSD de 3 cláusulas y Apache 2.0 | `dist/vendor/pdfium/LICENSE.pdfium.txt` |
+| jsQR | 1.4.0 | Apache 2.0 | `dist/vendor/jsqr/LICENSE.txt` |
 
-The repository includes the upstream browser distributions and their original licenses. The local application files are separate from these dependencies.
+Solo para desarrollo, no se distribuye: playwright-core (Apache 2.0).

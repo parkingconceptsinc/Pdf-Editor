@@ -1,57 +1,53 @@
-# PCI PDF Studio
+# Rugal PDF Studio
 
-PWA en español para corregir fechas e importes de PDFs y revisar statements. Los documentos se procesan y guardan en el navegador del usuario; no se envían a un servidor.
+Editor de PDF de Rugal Enterprises para Windows y Android. Se instala desde Edge o Chrome, funciona sin conexión y no envía los documentos a ningún sitio.
 
-## Funciones
+## Qué hace (versión 1.1, entregas 1 a 3 de 5)
 
-- Importación de varios PDFs con texto seleccionable.
-- Corrección de fechas individual o en grupo.
-- Edición de importes; depósitos, retiros y saldos bancarios se recalculan.
-- Exportación del PDF con las fuentes y recursos originales, sin rasterizar ni rediseñar sus páginas.
-- Exportación CSV y XLS compatible (SpreadsheetML/XML de Excel; no es BIFF binario).
-- Instalación PWA, caché sin conexión y almacenamiento local IndexedDB.
-- Logos configurables por dispositivo.
+- **Revisar**: notas, resaltado y lápiz.
+- **Editar**: cuadros de texto, imágenes, formas y líneas; mover, girar, ordenar por capas y medidas exactas. Cambia líneas, párrafos e imágenes que ya estaban en el PDF, con su fuente original cuando tiene todas las letras.
+- **Imágenes**: recortar, voltear, reemplazar, perspectiva, doblez, curva, malla y ajustes de luz y color. La imagen original se conserva.
+- **Páginas**: insertar en blanco o desde otro PDF, duplicar, mover, girar, eliminar, extraer y dividir. Convierte fotos en PDF y crea documentos en blanco.
+- **Marca de agua**: texto, logo, código QR y fractal cifrado; en mosaico, por páginas, con datos automáticos, plantillas y copias controladas con registro.
+- **Evidencia**: censura que elimina el dato, folios, limpieza de datos ocultos, historial encadenado e informe con huellas SHA-256.
+- **Conciliar**: comprueba los saldos de un statement y saca un informe. No modifica el PDF.
+- **Exportar**: crea una copia, la comprueba con un segundo motor y la marca como modificada. Puede llevar contraseña. El original nunca se sobrescribe.
 
-La extracción está validada con un statement Wells Fargo de ocho páginas y 27 movimientos. Otros formatos deben revisarse. El editor conserva el original y genera una copia corregida. No incluye OCR. Si la fuente, codificación u operadores de un campo no permiten conservarlo con precisión, la exportación informa del problema en lugar de alterar el diseño. No se incluyen documentos reales ni datos financieros en este repositorio.
+## Fractales cifrados
 
-## Ejecutar localmente
+Cada fractal es un gráfico generado (espiral, escarcha, copo o círculos) que puede llevar un mensaje cifrado con AES-256-GCM. La clave se deriva de la contraseña con PBKDF2-SHA-256 (600 000 vueltas) y nunca se guarda: ni en el PDF, ni en el dispositivo, ni en las plantillas.
 
-No requiere compilación ni npm. Desde esta carpeta:
+El mensaje viaja dos veces: dentro de la imagen, para leerlo del archivo, y en el código del centro, para leerlo de una foto o un escaneo. «Leer fractal» busca en ambos sitios. Al exportar se vuelve a leer la copia y se avisa si el código no se distingue.
 
-```bash
-python3 -m http.server 8000 --directory dist
+- Quien tenga la clave puede leer mensajes y también crear otros.
+- El cifrado protege el mensaje, no el documento: un fractal se puede quitar, o copiar a otro PDF, con un editor.
+- Una clave corta se puede adivinar probando sin conexión. «Crear una clave segura» genera una de 120 bits.
+
+## Límites conocidos
+
+- Sin probar todavía en un teléfono o una tablet Android reales.
+- La comprobación automática de la censura cubre el texto; las imágenes y los dibujos deben revisarse a la vista. El informe no lleva firma digital ni sello de tiempo.
+- Buscar y reemplazar en todo el documento solo escribe en fuentes simples; para el resto, edita el texto sobre la página.
+- Sin OCR: las páginas escaneadas se ven y se anotan, pero su texto no se puede buscar.
+- Los emojis no se pueden dibujar en una nota; la aplicación avisa.
+- Una firma digital deja de ser válida en la copia editada; la aplicación avisa.
+- La lectura de statements reconoce tablas con columnas Depósitos, Retiros y Saldo, en español o inglés. Otros formatos deben revisarse.
+
+## Desarrollo
+
+Requiere Node 22 o posterior y Edge o Chrome.
+
+```
+npm install --ignore-scripts
+npm start              # http://127.0.0.1:4173/dist/
+npm test               # motores, ediciones, conciliación y empaquetado
+npm run test:browser   # recorridos completos en Edge o Chrome
+npm run build          # después de cambiar algo en dist/: actualiza dist/sw.js
+npm run vendor         # después de cambiar la versión de un motor
 ```
 
-Abre `http://localhost:8000`. Para instalarla o usar sus funciones PWA en otro dispositivo, publícala con HTTPS.
+`dist/` es la aplicación completa, sin compilación. Los PDF de prueba son sintéticos: no se incluye ningún documento real.
 
-## Publicar en GitHub Pages
+## Licencia
 
-1. Sube el contenido completo del proyecto al repositorio (incluidos `dist/` y `.github/`).
-2. En **Settings > Pages**, selecciona **GitHub Actions** como origen.
-3. Ejecuta el workflow **Publish PCI PDF Studio** o sube un cambio a `main`.
-4. Abre la dirección que devuelve el despliegue. La aplicación utiliza rutas relativas y puede alojarse bajo una ruta de proyecto.
-
-GitHub Pages necesita estar disponible para tu repositorio y cuenta. Revisa quién podrá acceder a la web antes de habilitar su publicación. Los documentos se mantienen en cada dispositivo y no están en el repositorio.
-
-## Instalar
-
-- Android: abre la web en Chrome y pulsa **Instalar app**. Si no aparece el aviso automático, utiliza la opción de instalación del menú de Chrome.
-- iPhone/iPad: abre la web en Safari, pulsa **Compartir > Añadir a pantalla de inicio**, activa **Abrir como app web** si aparece y confirma.
-- Computadora: abre la web en Chrome y utiliza **Instalar app** o la opción **Instalar página como aplicación** del menú del navegador.
-
-Si la abres dentro de otra aplicación, copia su enlace y ábrelo en tu navegador habitual. La instalación no requiere descargar un APK.
-
-## Estructura
-
-- `dist/index.html`, `style.css`: interfaz.
-- `dist/app.js`: importación, edición, almacenamiento y exportación.
-- `dist/core.mjs`: detección, fechas, cálculos y exports tabulares.
-- `dist/pdf-edit.mjs`: corrección de operadores de texto con la fuente original.
-- `dist/download.mjs`, `install.mjs`: descarga e instalación.
-- `dist/sw.js`, `manifest.webmanifest`: PWA y caché.
-- `dist/vendor/`: dependencias incluidas para trabajar sin conexión.
-- `.github/workflows/pages.yml`: despliegue opcional en GitHub Pages.
-
-## Dependencias
-
-PDF.js y pdf-lib se distribuyen con sus licencias en `dist/vendor/`. Consulta `THIRD_PARTY_NOTICES.md`. No se necesitan claves API ni secretos.
+AGPL-3.0 o posterior, porque usa MuPDF. Quien reciba la aplicación o la use por la web debe poder obtener este código. Ver `LICENSE` y `THIRD_PARTY_NOTICES.md`.
