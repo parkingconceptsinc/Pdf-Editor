@@ -29,7 +29,8 @@ export class Copies{
  async #run(text,job){try{return await this.busy(text,job)}catch(e){toast(this.explain(e));return null}finally{if(this.pdfium.idle)this.pdfium.stop()}}
  #name(doc,plain){return plain||doc.fresh?stem(doc.name)+'.pdf':stem(doc.name)+'-editado.pdf'}
  #warnings(doc,r){
-  return [r.faint&&h('div',{class:'note bad'},FAINT),doc.info.signed&&!r.plain&&h('div',{class:'note bad'},'El original tiene una firma digital. En la copia editada esa firma deja de ser válida.'),
+  const e=doc.history.now,on=new Set(e.pages.map(p=>p.src)),off=e.marks.filter(m=>m.hidden&&on.has(m.page)).length;
+  return [off>0&&h('p',{class:'mu'},plural(off,'capa oculta no está','capas ocultas no están')+' en la copia.'),r.faint&&h('div',{class:'note bad'},FAINT),doc.info.signed&&!r.plain&&h('div',{class:'note bad'},'El original tiene una firma digital. En la copia editada esa firma deja de ser válida.'),
    r.check.also?.length>0&&h('div',{class:'note bad'},`El texto censurado aparece también fuera de las zonas marcadas, en la página ${pagesOf(r.check.also.map(a=>a.page+1))}. Revísalo antes de entregar la copia.`),
    r.vectors.length>0&&h('div',{class:'note bad'},`En la página ${pagesOf(r.vectors.map(v=>v+1))} hay dibujos que sobresalen de una zona censurada y se han conservado. Si muestran algo reservado, activa «Convertir en imagen las páginas censuradas».`)];
  }

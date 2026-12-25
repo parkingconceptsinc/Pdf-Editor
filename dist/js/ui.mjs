@@ -22,9 +22,9 @@ export function toast(message,{action,run}={}){
  const t=$('toast');clearTimeout(timer);t.replaceChildren(h('span',{},message),action&&h('button',{type:'button',class:'btn',onclick(){t.hidden=true;run()}},action)||'');t.hidden=false;timer=setTimeout(()=>{t.hidden=true},action?10000:6000);
 }
 // Devuelve el valor de la acción elegida, o null al cancelar.
-export function dialog({title,body=[],actions}){
+export function dialog({title,body=[],actions,onopen}){
  return new Promise(resolve=>{
   const d=h('dialog',{'aria-labelledby':'dialog-title'},h('form',{method:'dialog'},h('h2',{id:'dialog-title'},title),h('div',{class:'body'},body),h('div',{class:'actions'},actions.map(a=>h('button',{value:a.value??'',class:'btn '+(a.class??''),autofocus:a.focus},a.label)))));
-  d.addEventListener('close',()=>{d.remove();resolve(d.returnValue||null)});document.body.append(d);d.showModal();
+  d.addEventListener('close',()=>{d.remove();resolve(d.returnValue||null)});document.body.append(d);d.showModal();onopen?.();
  });
 }

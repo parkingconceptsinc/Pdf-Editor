@@ -19,6 +19,9 @@ export class Store{
  async sweep(used){const keys=await wait(this.db.transaction('assets').objectStore('assets').getAllKeys()),drop=keys.filter(k=>!used.has(k));if(drop.length)await this.#write(['assets'],s=>drop.forEach(k=>s('assets').delete(k)))}
  async templates(){return (await wait(this.db.transaction('meta').objectStore('meta').get('templates')))?.list??[]}
  setTemplates(list){return this.#write(['meta'],s=>s('meta').put({id:'templates',list}))}
+ // Fuentes que añadió la persona: nombre y estilos. Los archivos están con las imágenes.
+ async fonts(){return (await wait(this.db.transaction('meta').objectStore('meta').get('fonts')))?.list??[]}
+ setFonts(list){return this.#write(['meta'],s=>s('meta').put({id:'fonts',list}))}
  remove(id){return this.#write(['files','work'],s=>{s('files').delete(id);s('work').delete(id)})}
  async migrated(){return new Set((await wait(this.db.transaction('meta').objectStore('meta').get('migrated')))?.ids??[])}
  setMigrated(ids){return this.#write(['meta'],s=>s('meta').put({id:'migrated',ids:[...ids]}))}

@@ -84,7 +84,7 @@ export class Viewer extends EventTarget{
    const near=Math.abs(now.pages.findIndex(q=>q.src===p.src)-this.#place);
    this.draw(doc,p.src,{scale,rot:p.rot},'v'+p.src,near).then(image=>{
     if(p.asked===key)p.asked=null;if(!image||this.#doc!==doc||!this.#visible.has(p))return;
-    paint(p.canvas,image);p.drawn=key;p.boxes=image.boxes;p.notes=image.notes??{};p.el.classList.add('ready');this.#emit('drawn',p);
+    paint(p.canvas,image);p.drawn=key;p.boxes=image.boxes;p.notes=image.notes??{};p.grids=image.grids??{};p.el.classList.add('ready');this.#emit('drawn',p);
    },e=>{if(p.asked===key)p.asked=null;this.#emit('fail',e)});
   }
  }

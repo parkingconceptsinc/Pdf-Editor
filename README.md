@@ -2,16 +2,24 @@
 
 Editor de PDF de Rugal Enterprises para Windows y Android. Se instala desde Edge o Chrome, funciona sin conexión y no envía los documentos a ningún sitio.
 
-## Qué hace (versión 1.1, entregas 1 a 3 de 5)
+## Qué hace (versión 1.2, entregas 1 a 4 de 5)
 
 - **Revisar**: notas, resaltado y lápiz.
-- **Editar**: cuadros de texto, imágenes, formas y líneas; mover, girar, ordenar por capas y medidas exactas. Cambia líneas, párrafos e imágenes que ya estaban en el PDF, con su fuente original cuando tiene todas las letras.
+- **Redactar**: textos largos que se reparten solos en páginas, con estilos, listas, tablas, imágenes, saltos, encabezado, pie y numeración. Los títulos pasan a ser marcadores del PDF.
+- **Documentos nuevos**: en blanco, de texto, carta, informe, presupuesto y propuesta, con tamaño y color a elegir. Antes de exportar avisa de los datos sin rellenar.
+- **Editar**: cuadros de texto con formato por palabras, tablas, imágenes, formas y líneas; mover, girar, alinear, repartir, agrupar, capas que se ocultan o bloquean, reglas, guías y medidas exactas. Los estilos cambian a la vez todos los textos que los usan. Cambia líneas, párrafos e imágenes que ya estaban en el PDF, con su fuente original cuando tiene todas las letras.
 - **Imágenes**: recortar, voltear, reemplazar, perspectiva, doblez, curva, malla y ajustes de luz y color. La imagen original se conserva.
-- **Páginas**: insertar en blanco o desde otro PDF, duplicar, mover, girar, eliminar, extraer y dividir. Convierte fotos en PDF y crea documentos en blanco.
+- **Páginas**: insertar en blanco o desde otro PDF, duplicar, mover, girar, eliminar, extraer y dividir. Convierte fotos en PDF.
 - **Marca de agua**: texto, logo, código QR y fractal cifrado; en mosaico, por páginas, con datos automáticos, plantillas y copias controladas con registro.
 - **Evidencia**: censura que elimina el dato, folios, limpieza de datos ocultos, historial encadenado e informe con huellas SHA-256.
 - **Conciliar**: comprueba los saldos de un statement y saca un informe. No modifica el PDF.
 - **Exportar**: crea una copia, la comprueba con un segundo motor y la marca como modificada. Puede llevar contraseña. El original nunca se sobrescribe.
+
+## Fuentes
+
+Incluye Source Sans 3, Source Serif 4, Montserrat y Lora. También acepta archivos TTF, OTF y TTC, o las fuentes del equipo si el navegador lo permite. Solo se incrustan en el PDF las letras usadas. Comprueba que la licencia de cada fuente añadida permite incrustarla.
+
+Pegar desde Word, Excel o una web conserva la estructura (títulos, listas, tablas, negrita), no las letras ni los colores de origen. Las celdas copiadas de una hoja de cálculo se convierten en una tabla.
 
 ## Fractales cifrados
 
@@ -28,6 +36,9 @@ El mensaje viaja dos veces: dentro de la imagen, para leerlo del archivo, y en e
 - Sin probar todavía en un teléfono o una tablet Android reales.
 - La comprobación automática de la censura cubre el texto; las imágenes y los dibujos deben revisarse a la vista. El informe no lleva firma digital ni sello de tiempo.
 - Buscar y reemplazar en todo el documento solo escribe en fuentes simples; para el resto, edita el texto sobre la página.
+- Las tablas no unen celdas ni calculan; los importes de un presupuesto se escriben a mano.
+- El texto escrito en Redactar ocupa páginas propias: no rellena el espacio libre de las que ya tenía el PDF.
+- No hay corrector propio; se usa el del navegador.
 - Sin OCR: las páginas escaneadas se ven y se anotan, pero su texto no se puede buscar.
 - Los emojis no se pueden dibujar en una nota; la aplicación avisa.
 - Una firma digital deja de ser válida en la copia editada; la aplicación avisa.

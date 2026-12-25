@@ -1,6 +1,6 @@
 // Geometría de los objetos añadidos: imagen, texto y formas.
 // Un objeto es una esquina (x,y), un tamaño (w,h) y un ángulo en grados alrededor de esa esquina.
-export const OBJECTS=new Set(['image','text','rect','ellipse','line','arrow']);
+export const OBJECTS=new Set(['image','text','table','rect','ellipse','line','arrow']);
 export const isLine=m=>m.type==='line'||m.type==='arrow';
 export const MIN=8;
 const rad=a=>a*Math.PI/180;

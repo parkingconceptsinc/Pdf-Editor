@@ -6,7 +6,8 @@ import {Composer,contentOf,encode,pixels,latin1,SEAL} from './compose.mjs';
 import jsQR from '../vendor/jsqr/jsqr.js';
 import {isSeal} from '../js/seal.mjs';
 import {redactPage,clean} from './redact.mjs';
-import {standard} from './fonts.mjs';
+import {family} from './fonts.mjs';
+import {layout,grid,paginate} from './layout.mjs';
 import {report} from './report.mjs';
 import {changed,onlyNotes,pageSpec,newEdits} from '../js/edits.mjs';
 import {size,toView,rectOf,quadRect} from '../js/geometry.mjs';
@@ -67,13 +68,13 @@ export class MupdfEngine{
 
  // edits: {replacements, added, spec}. `spec` es lo que se dibuja en esta página.
  async render(id,src,{scale,rot=0},edits){
-  const e=await this.#get(id,edits),dims=e.pages[src],drawn=edits?.spec?e.compose.apply(src,dims,edits.spec):{boxes:{},notes:{}},page=e.doc.loadPage(src);
+  const e=await this.#get(id,edits),dims=e.pages[src],drawn=edits?.spec?e.compose.apply(src,dims,edits.spec):{boxes:{},notes:{},grids:{}},page=e.doc.loadPage(src);
   try{
    const [vw,vh]=size(dims,rot),s=Math.min(scale,Math.sqrt(MAX_PIXELS/(vw*vh))),width=Math.max(1,Math.round(vw*s)),height=Math.max(1,Math.round(vh*s));
    const o=toView([0,0],dims,rot),x=toView([1,0],dims,rot),y=toView([0,1],dims,rot),sx=width/vw,sy=height/vh;
    const matrix=[(x[0]-o[0])*sx,(x[1]-o[1])*sy,(y[0]-o[0])*sx,(y[1]-o[1])*sy,o[0]*sx,o[1]*sy];
    const pix=new mupdf.Pixmap(mupdf.ColorSpace.DeviceRGB,[0,0,width,height],true);
-   try{pix.clear(255);const dev=new mupdf.DrawDevice(matrix,pix);page.run(dev,mupdf.Matrix.identity);dev.close();dev.destroy();return {width,height,data:new Uint8ClampedArray(pix.getPixels()),boxes:drawn.boxes,notes:drawn.notes}}
+   try{pix.clear(255);const dev=new mupdf.DrawDevice(matrix,pix);page.run(dev,mupdf.Matrix.identity);dev.close();dev.destroy();return {width,height,data:new Uint8ClampedArray(pix.getPixels()),boxes:drawn.boxes,notes:drawn.notes,grids:drawn.grids}}
    finally{pix.destroy()}
   }finally{page.destroy()}
  }
@@ -83,7 +84,16 @@ export class MupdfEngine{
  // Letras que no se pueden escribir. Un texto usa la fuente elegida; una nota, las que el motor tenga.
  missingGlyphs(text,m){
   if(!m)return [...new Set(text.normalize('NFC'))].filter(c=>c.codePointAt(0)>255&&!/[\s\p{Cf}\p{Variation_Selector}]/u.test(c)&&!this.#inks(c));
-  const f=standard(m.font??'sans',m.bold,m.italic);return [...new Set(text.normalize('NFC'))].filter(c=>!/[\s\p{Cf}\p{Variation_Selector}]/u.test(c)&&!f.gid(c));
+  return this.#lost(m.type==='table'?grid(m,this.#face):layout({...m,text,own:undefined},Infinity,this.#face));
+ }
+ #face=s=>family(this.#asset,s.font,s.bold,s.italic);
+ #lost=r=>r.missing.filter(c=>!/[\s\p{Cf}\p{Variation_Selector}]/u.test(c));
+ // Reparte un documento largo sin dibujarlo: cuántas páginas ocupa, sus títulos y dónde empieza cada párrafo.
+ paginate(story){
+  const r=paginate(story,story.frame,this.#face),starts=[];r.parts.forEach((p,i)=>{for(const {u} of p)if(!u.again)starts[u.par]??=i});
+  // Primer renglón de cada página: párrafo, letra y, si parte una tabla, fila.
+  const pages=r.parts.map(p=>{const u=p.find(x=>!x.u.again)?.u;return u?{par:u.par,at:u.kind==='line'&&!u.l.first?u.l.cells[0]?.at??0:0,...(u.r&&{row:u.r})}:null});
+  return {count:r.parts.length,heads:r.heads,starts,pages,missing:this.#lost(r)};
  }
  // Dibuja la letra en una hoja de prueba: si no deja tinta, el PDF no puede mostrarla.
  #inks(c){
@@ -111,8 +121,9 @@ export class MupdfEngine{
  // Lee una copia recién hecha como lo haría quien la reciba.
  async legible(bytes,password,{page,data,code,opacity}){const doc=await this.#load({source:new Blob([bytes]),password});try{return {file:stored(doc).includes(data),code:!code||codes(doc,page,opacity).includes(data)}}finally{doc.destroy()}}
 
- async quads(id,src,a,b){
-  const {doc}=await this.#get(id),page=doc.loadPage(src),st=page.toStructuredText('preserve-whitespace');
+ // `spec` trae el texto añadido a la página, para poder elegirlo igual que el original.
+ async quads(id,src,a,b,spec){
+  const e=await this.#get(id),{doc}=e;if(spec)e.compose.apply(src,e.pages[src],spec);const page=doc.loadPage(src),st=page.toStructuredText('preserve-whitespace');
   const area=rectOf([a,b]),near=q=>{const r=quadRect(q);return r[0]<=area[2]+2&&r[2]>=area[0]-2&&r[1]<=area[3]+2&&r[3]>=area[1]-2};
   const found=st.highlight(a,b,MAX_HITS).filter(q=>Math.abs(q[2]-q[0])+Math.abs(q[3]-q[1])>.5);st.destroy();page.destroy();
   if(found.some(near))return found;
@@ -160,8 +171,8 @@ export class MupdfEngine{
    const specs=new Map(list.map(p=>[p.src,pageSpec(edits,p.src,ctx)])),dims=src=>{const p=doc.loadPage(src),[a,b,c,d]=p.getBounds();p.destroy();return {w:c-a,h:d-b}},hide=m=>m.type==='redact',secret=list.some(p=>specs.get(p.src).marks.some(hide));
    if(list.some(p=>specs.get(p.src).water.some(w=>w.demo)))throw fail('seal','Falta la clave del fractal cifrado.');
    let compose=new Composer(doc,this.#asset,{final:true});const missing=[];
-   for(const {src} of list){const s=specs.get(src),r=compose.apply(src,dims(src),secret?{marks:s.marks.filter(m=>!hide(m)),erased:s.erased,water:[]}:s);if(Object.values(r.notes).includes('missing'))missing.push(src)}
-   if(missing.length)throw fail('missing','Falta una imagen añadida. Vuelve a insertarla.');
+   for(const {src} of list){const s=specs.get(src),r=compose.apply(src,dims(src),secret?{...s,marks:s.marks.filter(m=>!hide(m)),water:[]}:s);if(Object.values(r.notes).some(n=>n==='missing'||n==='face'))missing.push(r.notes)}
+   if(missing.length)throw fail('missing',missing.some(n=>Object.values(n).includes('missing'))?'Falta una imagen añadida. Vuelve a insertarla.':'Falta una de las fuentes de este documento. Vuelve a añadirla o elige otra.');compose.finish();const heads=specs.get(list.find(p=>specs.get(p.src).story)?.src)?.story;const titles=heads?compose.paginate(heads).heads:[];
    if(secret){
     // Formularios y notas pasan a ser contenido normal para que la censura también los alcance.
     doc.bake();
@@ -169,10 +180,11 @@ export class MupdfEngine{
      const marks=specs.get(src).marks.filter(hide);if(!marks.length)return;const quads=marks.flatMap(m=>m.quads),d=dims(src),r=redactPage(doc,src,quads,{raster:edits.raster});words.push(...r.texts);if(r.vector)vectors.push(index);
      for(const q of quads){const [x0,y0,x1,y1]=quadRect(q);areas.push({page:index,rect:rectOf([toView([x0,y0],d,rot),toView([x1,y1],d,rot)])})}
     });
-    compose=new Composer(doc,this.#asset,{final:true});for(const {src} of list){const {water}=specs.get(src);if(water.length)compose.apply(src,dims(src),{marks:[],erased:[],water})}
+    compose=new Composer(doc,this.#asset,{final:true});for(const {src} of list){const {water}=specs.get(src);if(water.length)compose.apply(src,dims(src),{marks:[],erased:[],water})}compose.finish();
    }
    for(const {src,rot} of list)if(rot){const o=doc.findPage(src),r=o.getInheritable('Rotate');o.put('Rotate',((r.isNull()?0:r.asNumber())+rot+360)%360)}
    if(list.length!==doc.countPages()||list.some((p,i)=>p.src!==i))doc.rearrangePages(list.map(p=>p.src));
+   bookmarks(doc,titles.map(t=>({...t,page:list.findIndex(p=>specs.get(p.src).story?.part===t.part)})).filter(t=>t.page>=0));
    if(secret||edits.clean)clean(doc,words);
    const now=new Date().toISOString();let info=doc.getTrailer().get('Info');if(!info.isDictionary()){info=doc.addObject({});doc.getTrailer().put('Info',info)}
    info.put('ModDate',doc.newString('D:'+now.slice(0,19).replace(/\D/g,'')+'Z'));info.put('RugalCopiaModificada',doc.newString(now));if(ctx.sha256)info.put('RugalOriginalSHA256',doc.newString(ctx.sha256));if(ctx.copy)info.put('RugalCopia',doc.newString(String(ctx.copy)));
@@ -269,3 +281,14 @@ function replacer(doc,r){
  };
 }
 function applyReplacement(doc,r,from=0){const run=replacer(doc,r);for(let i=from;i<doc.countPages();i++)run(i,true)}
+// Marcadores del PDF con los títulos de un documento largo, detrás de los que ya hubiera.
+function bookmarks(doc,list){
+ if(!list.length)return;const it=doc.outlineIterator();let deep=false;
+ try{
+  while(it.item())if(it.next()!==0)break;
+  for(const {title,level,page} of list){
+   const sub=level>1;if(sub&&!deep&&it.prev()===0){it.down();deep=true}else if(!sub&&deep){it.up();it.next();deep=false}
+   it.insert({title,uri:'#page='+(page+1),open:true});
+  }
+ }finally{it.destroy()}
+}

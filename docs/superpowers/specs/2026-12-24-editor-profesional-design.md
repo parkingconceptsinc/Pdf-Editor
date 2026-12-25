@@ -138,7 +138,7 @@ Propuesta aprobada: `docs/maquetas/v2/`.
    documentos desde cero.
 5. **Formularios, firma y OCR**.
 
-Estado a 24 de diciembre de 2026: 1, 2 y 3 programadas y probadas en Edge en
+Estado a 24 de diciembre de 2026: 1 a 4 programadas y probadas en Edge en
 Windows; falta el Android real. A petición del dueño, las marcas de agua incluyen
 fractales generados con un mensaje cifrado (ver README).
 

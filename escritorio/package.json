@@ -1,0 +1,7 @@
+{
+  "name": "rugal-pdf-studio-escritorio",
+  "private": true,
+  "description": "Herramientas para crear el programa de Windows. La aplicación está en ../dist",
+  "scripts": {"crear": "node crear.mjs"},
+  "devDependencies": {"electron": "45.8.2", "electron-builder": "26.18.0"}
+}

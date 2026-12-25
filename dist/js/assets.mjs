@@ -38,4 +38,4 @@ export async function readImage(file,decode){
  return {...r,id:await hexHash(await r.blob.arrayBuffer())};
 }
 // Archivos guardados que usa un documento o una plantilla.
-export function assetIds(e){return new Set([...(e?.marks??[]).map(m=>m.asset),...(e?.water??[]).map(w=>w.asset),...(e?.added??[]).map(a=>a.from)].filter(a=>a&&a!=='self'))}
+export function assetIds(e){return new Set([...(e?.marks??[]).map(m=>m.asset),...(e?.water??[]).map(w=>w.asset),...(e?.added??[]).map(a=>a.from),...(e?.story?.pars??[]).map(p=>p?.block?.asset)].filter(a=>a&&a!=='self'))}
